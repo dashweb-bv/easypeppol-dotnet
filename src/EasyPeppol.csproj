@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- A customer can compile an app ahead of time, without reflection. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Not every type and field of the API has a text. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>EasyPeppol</PackageId>
+    <Version>1.6.0</Version>
+    <Authors>Dashweb B.V.</Authors>
+    <Description>Send invoices and credit notes through Peppol from .NET, with or without UBL, follow them with a webhook, and receive invoices.</Description>
+    <PackageTags>peppol ubl e-invoice e-invoicing einvoice einvoicing peppol-api peppol-bis webhook invoice invoicing credit-note xml pdf api-client sdk</PackageTags>
+    <PackageProjectUrl>https://www.budgetinvoice.com/developers/easypeppol/dotnet</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/dashweb-bv/easypeppol-dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../README.md;../LICENSE" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>

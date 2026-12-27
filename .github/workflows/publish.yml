@@ -40,12 +40,12 @@ jobs:
             echo '::error::There is no version in src/EasyPeppol.csproj'
             exit 1
           fi
-          status=$(curl -s -o "$RUNNER_TEMP/versions.json" -w '%{http_code}' https://api.nuget.org/v3-flatcontainer/easypeppol/index.json)
+          status=$(curl -s -m 60 -o "$RUNNER_TEMP/versions.json" -w '%{http_code}' https://api.nuget.org/v3-flatcontainer/easypeppol/index.json) || status=none
           case "$status" in
             200) new=$(jq --arg version "$version" '.versions | any(. == $version) | not' "$RUNNER_TEMP/versions.json") ;;
-            # NuGet has no version of it at all yet.
-            404) new=true ;;
-            *) echo "NuGet answered $status"; exit 1 ;;
+            # NuGet has no version of it yet, or is down. The next job tries for a
+            # while, and skips a version that NuGet has.
+            *) echo "NuGet answered $status"; new=true ;;
           esac
           echo "Version $version is new: $new"
           echo "new=$new" >> "$GITHUB_OUTPUT"
@@ -64,7 +64,7 @@ jobs:
     needs: pack
     if: needs.pack.outputs.new == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 75
     # Only open to main. NuGet trusts this file together with this environment.
     environment: nuget
     permissions:
@@ -77,16 +77,40 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0'
-      # Gives a key that works for an hour.
+      # Gives a key that works for an hour. NuGet is sometimes down for a while.
       - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
-        id: login
+        id: first
+        continue-on-error: true
         with:
           user: ${{ secrets.NUGET_USER }}
-      # Sends the symbols next to it too. NuGet needs some minutes to show a new
-      # version, so another try can come too early.
+      - if: steps.first.outcome == 'failure'
+        run: sleep 300
+      - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        id: second
+        if: steps.first.outcome == 'failure'
+        continue-on-error: true
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - if: steps.second.outcome == 'failure'
+        run: sleep 900
+      - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        id: third
+        if: steps.second.outcome == 'failure'
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      # A try that failed can still have reached NuGet, so a new one skips what is
+      # there. It names the symbols, which do not go along with a skipped package.
       - name: Publish
         env:
-          API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
-        run: >-
-          dotnet nuget push 'dist/*.nupkg' --api-key "$API_KEY"
-          --source https://api.nuget.org/v3/index.json --skip-duplicate
+          API_KEY: ${{ steps.first.outputs.NUGET_API_KEY || steps.second.outputs.NUGET_API_KEY || steps.third.outputs.NUGET_API_KEY }}
+        run: |
+          push() {
+            dotnet nuget push 'dist/*.nupkg' 'dist/*.snupkg' --api-key "$API_KEY" \
+              --source https://api.nuget.org/v3/index.json --skip-duplicate
+          }
+          for pause in 60 300 900; do
+            push && exit 0
+            echo "Trying again in $pause seconds"
+            sleep "$pause"
+          done
+          push
