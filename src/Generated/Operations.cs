@@ -6,7 +6,7 @@ namespace EasyPeppol;
 
 public partial class EasyPeppolClient
 {
-    private const string UserAgent = "easypeppol-dotnet/1.6.0";
+    private const string UserAgent = "easypeppol-dotnet/1.7.0";
 
     /// <summary>Submit one invoice or credit note to Peppol</summary>
     /// <remarks>

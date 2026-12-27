@@ -1218,6 +1218,7 @@ public static class ApiErrorCode
     public const string PdfEncrypted = "pdf_encrypted";
     public const string PdfTooLarge = "pdf_too_large";
     public const string PdfTooManyPages = "pdf_too_many_pages";
+    public const string PeppolOwnershipRequired = "peppol_ownership_required";
     public const string PeppolRegistrationMismatch = "peppol_registration_mismatch";
     public const string PeppolSendingNotEnabled = "peppol_sending_not_enabled";
     public const string RateLimitExceeded = "rate_limit_exceeded";
