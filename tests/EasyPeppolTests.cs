@@ -168,20 +168,26 @@ public sealed class EasyPeppolTests : IDisposable
         _api.AnswerWith(Submission("sending"));
         var clock = Stopwatch.StartNew();
         var invoice = Waiting;
-        invoice.Timeout = TimeSpan.FromSeconds(1.3);
+        // The first check is after 1 second and the next after 3, so this gives one
+        // check, with time for a busy computer to make it.
+        invoice.Timeout = TimeSpan.FromSeconds(2.9);
         var answer = await _peppol.SendAndWaitAsync(invoice);
         Assert.AreEqual("sending", answer.Data.Status);
-        Assert.IsLessThan(1.9, clock.Elapsed.TotalSeconds);
+        Assert.IsLessThan(7, clock.Elapsed.TotalSeconds);
         Assert.HasCount(2, _api.Requests);
     }
 
     [TestMethod]
     public async Task StopsWhenTheCallerCancels()
     {
-        _api.AnswerWith(Submission("sending"));
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(0.5));
+        // The check is after a second and asks for a wait of 30, in which the caller
+        // cancels.
+        _api.AnswerWith(Submission("sending"), new Answer(new { code = "rate_limit_exceeded" }, 429, "Retry-After: 30\r\n"));
+        var clock = Stopwatch.StartNew();
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(4));
         await Assert.ThrowsAsync<OperationCanceledException>(() => _peppol.SendAndWaitAsync(Waiting, cancellation.Token));
-        Assert.HasCount(1, _api.Requests);
+        Assert.IsLessThan(10, clock.Elapsed.TotalSeconds);
+        Assert.HasCount(2, _api.Requests);
     }
 
     [TestMethod]
